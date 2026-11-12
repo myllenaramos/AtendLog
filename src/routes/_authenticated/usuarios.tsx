@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { AppHeader } from "@/components/AppHeader";
 import { myRoleQuery, ROLE_LABEL, type AppRole } from "@/lib/role";
-import { listUsers, createUser, updateUser, deleteUser } from "@/server/users.functions";
+import { listUsers, createUser, updateUser, deleteUser } from "@/lib/users.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
