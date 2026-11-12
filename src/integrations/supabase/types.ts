@@ -59,6 +59,7 @@ export type Database = {
     }
     Functions: {
       busy_slots: { Args: never; Returns: Json }
+      create_booking: { Args: { b: Json }; Returns: Json }
       has_any_admin: { Args: never; Returns: boolean }
       has_role: {
         Args: {
