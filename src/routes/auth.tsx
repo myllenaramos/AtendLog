@@ -1,0 +1,95 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState, type FormEvent } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+export const Route = createFileRoute("/auth")({
+  head: () => ({
+    meta: [
+      { title: "Entrar | AtendLog" },
+      { name: "description", content: "Acesse o AtendLog para consultar e gerenciar janelas de atendimento" },
+      { property: "og:title", content: "Entrar | AtendLog" },
+      { property: "og:description", content: "Acesse o AtendLog para consultar e gerenciar janelas de atendimento" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: AuthPage,
+});
+
+function AuthPage() {
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [info, setInfo] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [firstSetup, setFirstSetup] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user) navigate({ to: "/painel", replace: true });
+    });
+    supabase.rpc("has_any_admin").then(({ data }) => setFirstSetup(data === false));
+  }, [navigate]);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setError("");
+    setInfo("");
+    setBusy(true);
+    try {
+      if (firstSetup) {
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: { emailRedirectTo: window.location.origin },
+        });
+        if (error) throw error;
+        if (!data.session) {
+          setInfo("Conta de administrador criada. Confirme pelo link enviado ao seu e-mail e depois entre.");
+          setFirstSetup(false);
+          return;
+        }
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw new Error("E-mail ou senha incorretos.");
+      }
+      qc.clear();
+      navigate({ to: "/painel", replace: true });
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="grid min-h-screen place-items-center bg-background p-4">
+      <form onSubmit={submit} className="w-full max-w-sm space-y-5 rounded-2xl border border-border bg-card p-7 shadow-sm">
+        <div className="flex items-center gap-3">
+          <div className="grid h-11 w-11 place-items-center rounded-xl bg-primary text-xl text-primary-foreground">▦</div>
+          <div>
+            <b className="text-xl">Atend<span className="text-primary">Log</span></b>
+            <small className="block text-xs text-muted-foreground">Gestão de janelas de atendimento</small>
+          </div>
+        </div>
+        <div>
+          <h1 className="text-lg font-semibold">{firstSetup ? "Criar administrador" : "Entrar"}</h1>
+          <p className="text-sm text-muted-foreground">
+            {firstSetup ? "Primeiro acesso: esta conta poderá cadastrar os demais usuários." : "Use o e-mail e a senha fornecidos pelo administrador."}
+          </p>
+        </div>
+        <div className="space-y-1.5"><Label htmlFor="email">E-mail</Label><Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+        <div className="space-y-1.5"><Label htmlFor="pw">Senha</Label><Input id="pw" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+        {error && <p className="text-sm text-destructive">{error}</p>}
+        {info && <p className="text-sm text-primary">{info}</p>}
+        <Button type="submit" className="w-full" disabled={busy}>{busy ? "Aguarde..." : firstSetup ? "Criar conta" : "Entrar"}</Button>
+      </form>
+    </div>
+  );
+}

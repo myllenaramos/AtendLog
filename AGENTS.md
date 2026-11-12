@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- The calendar UI is the static `public/atendlog.html` embedded in an iframe by `/painel`; it never touches storage itself — the parent page loads/saves `app_state` and talks to it via `atendlog:ready/init/save` postMessage. Why: keeps the original app intact while data and auth live in the backend.
+- Access is enforced in the database (roles in `user_roles`, RLS on `app_state`, `busy_slots()` for transporters); the iframe's mode classes only hide UI. Why: hidden buttons are not security.
+- Only the first account may self-register (becomes admin); later accounts must be created by an admin with `app_metadata.created_by_admin`. Why: transporter logins are issued, not self-service.

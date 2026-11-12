@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -11,15 +11,7 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: Index,
+  beforeLoad: () => {
+    throw redirect({ to: "/painel" });
+  },
 });
-
-function Index() {
-  return (
-    <iframe
-      src="/atendlog.html"
-      title="AtendLog"
-      className="fixed inset-0 h-screen w-screen border-0"
-    />
-  );
-}
