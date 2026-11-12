@@ -46,7 +46,7 @@ export const createUser = createServerFn({ method: "POST" })
       user_metadata: { name: data.name },
       app_metadata: { created_by_admin: true },
     });
-    if (error) throw new Error(error.message.includes("already") ? "Já existe um usuário com este e-mail." : error.message);
+    if (error) throw new Error(error.message.includes("already") ? "Já existe um usuário com este e-mail." : error.message.includes("weak") ? "Senha muito fraca ou comum. Escolha outra senha." : error.message);
     const { error: e2 } = await supabaseAdmin.from("user_roles").insert({ user_id: created.user.id, role: data.role });
     if (e2) throw new Error(e2.message);
     return { ok: true };

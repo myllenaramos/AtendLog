@@ -32,4 +32,4 @@ use the editor.
 ## Project rules
 - The calendar UI is the static `public/atendlog.html` embedded in an iframe by `/painel`; it never touches storage itself — the parent page loads/saves `app_state` and talks to it via `atendlog:ready/init/save` postMessage. Why: keeps the original app intact while data and auth live in the backend.
 - Access is enforced in the database (roles in `user_roles`, RLS on `app_state`, `busy_slots()` for transporters); the iframe's mode classes only hide UI. Why: hidden buttons are not security.
-- Only the first account may self-register (becomes admin); later accounts must be created by an admin with `app_metadata.created_by_admin`. Why: transporter logins are issued, not self-service.
+- Public sign-up is disabled in auth settings; accounts are created by admins via the service-role API, and the signup trigger only promotes the very first account to admin. Why: transporter logins are issued, not self-service (a trigger that rejects inserts also broke admin-created users).
