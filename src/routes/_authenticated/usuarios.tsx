@@ -29,7 +29,7 @@ export const Route = createFileRoute("/_authenticated/usuarios")({
 const ROLE_HELP: Record<AppRole, string> = {
   admin: "Edita agendamentos, configurações e usuários",
   viewer: "Vê o calendário completo, sem editar",
-  transporter: "Vê apenas horários ocupados e docas",
+  transporter: "Vê horários ocupados e cria agendamentos, sem editar depois",
 };
 const ROLES: AppRole[] = ["admin", "viewer", "transporter"];
 const selectCls = "h-9 w-full rounded-md border border-input bg-background px-2 text-sm";

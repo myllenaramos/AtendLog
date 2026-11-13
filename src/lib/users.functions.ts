@@ -9,6 +9,12 @@ async function assertAdmin(ctx: { supabase: any; userId: string }) {
   if (!data) throw new Error("Apenas administradores podem gerenciar usuários.");
 }
 
+async function assertNotLastAdmin(admin: any, userId: string) {
+  const { data } = await admin.from("user_roles").select("user_id").eq("role", "admin");
+  const ids = (data ?? []).map((r: { user_id: string }) => r.user_id);
+  if (ids.includes(userId) && ids.length <= 1) throw new Error("É preciso manter pelo menos um administrador.");
+}
+
 export const listUsers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -61,8 +67,8 @@ export const updateUser = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
-    if (data.userId === context.userId && data.role !== "admin") throw new Error("Você não pode remover seu próprio acesso de administrador.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    if (data.role !== "admin") await assertNotLastAdmin(supabaseAdmin, data.userId);
     const { error } = await supabaseAdmin.from("user_roles").upsert({ user_id: data.userId, role: data.role }, { onConflict: "user_id" });
     if (error) throw new Error(error.message);
     if (data.password) {
@@ -77,8 +83,8 @@ export const deleteUser = createServerFn({ method: "POST" })
   .inputValidator((d: { userId: string }) => d)
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
-    if (data.userId === context.userId) throw new Error("Você não pode excluir sua própria conta.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await assertNotLastAdmin(supabaseAdmin, data.userId);
     const { error } = await supabaseAdmin.auth.admin.deleteUser(data.userId);
     if (error) throw new Error(error.message);
     return { ok: true };

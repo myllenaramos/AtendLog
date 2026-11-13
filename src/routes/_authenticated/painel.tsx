@@ -54,6 +54,14 @@ function Painel() {
           toast.error("Não foi possível carregar os dados.");
         }
       }
+      if (e.data?.type === "atendlog:create" && role === "transporter") {
+        const { data, error } = await supabase.rpc("create_booking", { b: e.data.booking as Json });
+        frame.current?.contentWindow?.postMessage(
+          { type: "atendlog:created", rid: e.data.rid, booking: data, error: error ? error.message : null },
+          window.location.origin,
+        );
+        if (!error) toast.success("Agendamento criado.");
+      }
       if (e.data?.type === "atendlog:save" && role === "admin") {
         const st = e.data.state as Record<string, unknown>;
         const changed = KEYS.filter((k) => JSON.stringify(st[k] ?? null) !== last.current[k]);

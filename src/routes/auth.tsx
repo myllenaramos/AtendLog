@@ -29,6 +29,7 @@ function AuthPage() {
   const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
   const [firstSetup, setFirstSetup] = useState(false);
+  const [forgot, setForgot] = useState(false);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -43,6 +44,12 @@ function AuthPage() {
     setInfo("");
     setBusy(true);
     try {
+      if (forgot) {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
+        if (error) throw error;
+        setInfo("Se o e-mail estiver cadastrado, você receberá um link para criar uma nova senha.");
+        return;
+      }
       if (firstSetup) {
         const { data, error } = await supabase.auth.signUp({
           email,
@@ -79,16 +86,21 @@ function AuthPage() {
           </div>
         </div>
         <div>
-          <h1 className="text-lg font-semibold">{firstSetup ? "Criar administrador" : "Entrar"}</h1>
+          <h1 className="text-lg font-semibold">{forgot ? "Esqueci minha senha" : firstSetup ? "Criar administrador" : "Entrar"}</h1>
           <p className="text-sm text-muted-foreground">
-            {firstSetup ? "Primeiro acesso: esta conta poderá cadastrar os demais usuários." : "Use o e-mail e a senha fornecidos pelo administrador."}
+            {forgot ? "Informe seu e-mail para receber o link de redefinição." : firstSetup ? "Primeiro acesso: esta conta poderá cadastrar os demais usuários." : "Use o e-mail e a senha fornecidos pelo administrador."}
           </p>
         </div>
         <div className="space-y-1.5"><Label htmlFor="email">E-mail</Label><Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-        <div className="space-y-1.5"><Label htmlFor="pw">Senha</Label><Input id="pw" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+        {!forgot && <div className="space-y-1.5"><Label htmlFor="pw">Senha</Label><Input id="pw" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} /></div>}
         {error && <p className="text-sm text-destructive">{error}</p>}
         {info && <p className="text-sm text-primary">{info}</p>}
-        <Button type="submit" className="w-full" disabled={busy}>{busy ? "Aguarde..." : firstSetup ? "Criar conta" : "Entrar"}</Button>
+        <Button type="submit" className="w-full" disabled={busy}>{busy ? "Aguarde..." : forgot ? "Enviar link" : firstSetup ? "Criar conta" : "Entrar"}</Button>
+        {!firstSetup && (
+          <button type="button" className="w-full text-sm text-primary hover:underline" onClick={() => { setForgot(!forgot); setError(""); setInfo(""); }}>
+            {forgot ? "Voltar para o login" : "Esqueci minha senha"}
+          </button>
+        )}
       </form>
     </div>
   );
