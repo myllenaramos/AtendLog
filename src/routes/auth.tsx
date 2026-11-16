@@ -25,6 +25,8 @@ function AuthPage() {
   const qc = useQueryClient();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [step, setStep] = useState<"credentials" | "code">("credentials");
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
@@ -37,6 +39,14 @@ function AuthPage() {
     });
     supabase.rpc("has_any_admin").then(({ data }) => setFirstSetup(data === false));
   }, [navigate]);
+
+  async function sendCode(target: string) {
+    const { error } = await supabase.auth.signInWithOtp({
+      email: target,
+      options: { shouldCreateUser: false },
+    });
+    if (error) throw new Error("Não foi possível enviar o código. Tente novamente em instantes.");
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -65,6 +75,12 @@ function AuthPage() {
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw new Error("E-mail ou senha incorretos.");
+        // Senha correta: encerra a sessão provisória e exige o código enviado por e-mail.
+        await supabase.auth.signOut();
+        await sendCode(email);
+        setStep("code");
+        setInfo(`Enviamos um código de 6 dígitos para ${email}. Ele vale por alguns minutos.`);
+        return;
       }
       qc.clear();
       navigate({ to: "/painel", replace: true });
@@ -73,6 +89,80 @@ function AuthPage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function submitCode(e: FormEvent) {
+    e.preventDefault();
+    setError("");
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.verifyOtp({ email, token: code.trim(), type: "email" });
+      if (error) throw new Error("Código inválido ou expirado. Confira o e-mail e tente novamente.");
+      qc.clear();
+      navigate({ to: "/painel", replace: true });
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resend() {
+    setError("");
+    setInfo("");
+    setBusy(true);
+    try {
+      await sendCode(email);
+      setInfo("Novo código enviado. Verifique sua caixa de entrada e o spam.");
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (step === "code") {
+    return (
+      <div className="grid min-h-screen place-items-center bg-background p-4">
+        <form onSubmit={submitCode} className="w-full max-w-sm space-y-5 rounded-2xl border border-border bg-card p-7 shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="grid h-11 w-11 place-items-center rounded-xl bg-primary text-xl text-primary-foreground">▦</div>
+            <div>
+              <b className="text-xl">Atend<span className="text-primary">Log</span></b>
+              <small className="block text-xs text-muted-foreground">Gestão de janelas de atendimento</small>
+            </div>
+          </div>
+          <div>
+            <h1 className="text-lg font-semibold">Verificação de segurança</h1>
+            <p className="text-sm text-muted-foreground">Digite o código de 6 dígitos que enviamos para <b>{email}</b>.</p>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="code">Código de verificação</Label>
+            <Input
+              id="code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              required
+              minLength={6}
+              maxLength={6}
+              placeholder="000000"
+              className="text-center text-lg tracking-[0.5em]"
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+            />
+          </div>
+          {error && <p className="text-sm text-destructive">{error}</p>}
+          {info && <p className="text-sm text-primary">{info}</p>}
+          <Button type="submit" className="w-full" disabled={busy || code.length !== 6}>{busy ? "Aguarde..." : "Confirmar e entrar"}</Button>
+          <button type="button" className="w-full text-sm text-primary hover:underline disabled:opacity-50" disabled={busy} onClick={resend}>
+            Reenviar código
+          </button>
+          <button type="button" className="w-full text-sm text-muted-foreground hover:underline" onClick={() => { setStep("credentials"); setCode(""); setError(""); setInfo(""); }}>
+            Voltar para o login
+          </button>
+        </form>
+      </div>
+    );
   }
 
   return (
