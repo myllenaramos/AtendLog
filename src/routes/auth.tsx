@@ -32,6 +32,7 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [firstSetup, setFirstSetup] = useState(false);
   const [forgot, setForgot] = useState(false);
+  const [newPw, setNewPw] = useState("");
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -55,9 +56,9 @@ function AuthPage() {
     setBusy(true);
     try {
       if (forgot) {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
-        if (error) throw error;
-        setInfo("Se o e-mail estiver cadastrado, você receberá um link para criar uma nova senha.");
+        await sendCode(email).catch(() => {});
+        setStep("code");
+        setInfo(`Se o e-mail estiver cadastrado, enviamos um código de 6 dígitos para ${email}. Digite-o abaixo junto com a nova senha.`);
         return;
       }
       if (firstSetup) {
@@ -98,8 +99,12 @@ function AuthPage() {
     try {
       const { error } = await supabase.auth.verifyOtp({ email, token: code.trim(), type: "email" });
       if (error) throw new Error("Código inválido ou expirado. Confira o e-mail e tente novamente.");
+      if (forgot) {
+        const { error: pe } = await supabase.auth.updateUser({ password: newPw });
+        if (pe) throw new Error(pe.message.includes("weak") ? "Senha muito fraca ou comum." : "Não foi possível salvar a nova senha.");
+      }
       const { data: u } = await supabase.auth.getUser();
-      if (u.user) await supabase.from("audit_logs").insert({ user_id: u.user.id, user_email: u.user.email ?? null, action: "Login" });
+      if (u.user) await supabase.from("audit_logs").insert({ user_id: u.user.id, user_email: u.user.email ?? null, action: forgot ? "Senha redefinida" : "Login" });
       qc.clear();
       navigate({ to: "/painel", replace: true });
     } catch (err) {
@@ -153,9 +158,12 @@ function AuthPage() {
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
             />
           </div>
+          {forgot && (
+            <div className="space-y-1.5"><Label htmlFor="newpw">Nova senha</Label><Input id="newpw" type="password" required minLength={6} value={newPw} onChange={(e) => setNewPw(e.target.value)} /></div>
+          )}
           {error && <p className="text-sm text-destructive">{error}</p>}
           {info && <p className="text-sm text-primary">{info}</p>}
-          <Button type="submit" className="w-full" disabled={busy || code.length !== 6}>{busy ? "Aguarde..." : "Confirmar e entrar"}</Button>
+          <Button type="submit" className="w-full" disabled={busy || code.length !== 6 || (forgot && newPw.length < 6)}>{busy ? "Aguarde..." : "Confirmar e entrar"}</Button>
           <button type="button" className="w-full text-sm text-primary hover:underline disabled:opacity-50" disabled={busy} onClick={resend}>
             Reenviar código
           </button>
@@ -180,14 +188,14 @@ function AuthPage() {
         <div>
           <h1 className="text-lg font-semibold">{forgot ? "Esqueci minha senha" : firstSetup ? "Criar administrador" : "Entrar"}</h1>
           <p className="text-sm text-muted-foreground">
-            {forgot ? "Informe seu e-mail para receber o link de redefinição." : firstSetup ? "Primeiro acesso: esta conta poderá cadastrar os demais usuários." : "Use o e-mail e a senha fornecidos pelo administrador."}
+            {forgot ? "Informe seu e-mail para receber um código de redefinição." : firstSetup ? "Primeiro acesso: esta conta poderá cadastrar os demais usuários." : "Use o e-mail e a senha fornecidos pelo administrador."}
           </p>
         </div>
         <div className="space-y-1.5"><Label htmlFor="email">E-mail</Label><Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
         {!forgot && <div className="space-y-1.5"><Label htmlFor="pw">Senha</Label><Input id="pw" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} /></div>}
         {error && <p className="text-sm text-destructive">{error}</p>}
         {info && <p className="text-sm text-primary">{info}</p>}
-        <Button type="submit" className="w-full" disabled={busy}>{busy ? "Aguarde..." : forgot ? "Enviar link" : firstSetup ? "Criar conta" : "Entrar"}</Button>
+        <Button type="submit" className="w-full" disabled={busy}>{busy ? "Aguarde..." : forgot ? "Enviar código" : firstSetup ? "Criar conta" : "Entrar"}</Button>
         {!firstSetup && (
           <button type="button" className="w-full text-sm text-primary hover:underline" onClick={() => { setForgot(!forgot); setError(""); setInfo(""); }}>
             {forgot ? "Voltar para o login" : "Esqueci minha senha"}
