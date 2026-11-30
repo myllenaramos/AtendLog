@@ -9,6 +9,10 @@ async function assertAdmin(ctx: { supabase: any; userId: string }) {
   if (!data) throw new Error("Apenas administradores podem gerenciar usuários.");
 }
 
+async function audit(admin: any, ctx: { userId: string; claims?: any }, action: string, details: string) {
+  await admin.from("audit_logs").insert({ user_id: ctx.userId, user_email: ctx.claims?.email ?? null, action, details });
+}
+
 async function assertNotLastAdmin(admin: any, userId: string) {
   const { data } = await admin.from("user_roles").select("user_id").eq("role", "admin");
   const ids = (data ?? []).map((r: { user_id: string }) => r.user_id);
@@ -55,6 +59,7 @@ export const createUser = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message.includes("already") ? "Já existe um usuário com este e-mail." : error.message.includes("weak") ? "Senha muito fraca ou comum. Escolha outra senha." : error.message);
     const { error: e2 } = await supabaseAdmin.from("user_roles").insert({ user_id: created.user.id, role: data.role });
     if (e2) throw new Error(e2.message);
+    await audit(supabaseAdmin, context, "Usuário criado", `${data.email} (${data.role})`);
     return { ok: true };
   });
 
@@ -75,6 +80,8 @@ export const updateUser = createServerFn({ method: "POST" })
       const { error: e2 } = await supabaseAdmin.auth.admin.updateUserById(data.userId, { password: data.password });
       if (e2) throw new Error(e2.message);
     }
+    const { data: u } = await supabaseAdmin.auth.admin.getUserById(data.userId);
+    await audit(supabaseAdmin, context, data.password ? "Usuário alterado (com nova senha)" : "Usuário alterado", `${u?.user?.email ?? data.userId} → ${data.role}`);
     return { ok: true };
   });
 
@@ -85,7 +92,9 @@ export const deleteUser = createServerFn({ method: "POST" })
     await assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await assertNotLastAdmin(supabaseAdmin, data.userId);
+    const { data: u } = await supabaseAdmin.auth.admin.getUserById(data.userId);
     const { error } = await supabaseAdmin.auth.admin.deleteUser(data.userId);
     if (error) throw new Error(error.message);
+    await audit(supabaseAdmin, context, "Usuário excluído", u?.user?.email ?? data.userId);
     return { ok: true };
   });

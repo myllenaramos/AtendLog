@@ -10,6 +10,8 @@ export function AppHeader() {
   const navigate = useNavigate();
   async function signOut() {
     await qc.cancelQueries();
+    const { data: u } = await supabase.auth.getUser();
+    if (u.user) await supabase.from("audit_logs").insert({ user_id: u.user.id, user_email: u.user.email ?? null, action: "Logout" });
     qc.clear();
     await supabase.auth.signOut();
     navigate({ to: "/auth", replace: true });
@@ -32,6 +34,11 @@ export function AppHeader() {
         {data.role === "admin" && (
           <Button asChild variant="ghost" size="sm">
             <Link to="/usuarios" activeProps={{ className: "bg-accent" }}>Usuários</Link>
+          </Button>
+        )}
+        {data.role === "admin" && (
+          <Button asChild variant="ghost" size="sm">
+            <Link to="/historico" activeProps={{ className: "bg-accent" }}>Histórico</Link>
           </Button>
         )}
         <span className="hidden text-xs text-muted-foreground sm:inline">

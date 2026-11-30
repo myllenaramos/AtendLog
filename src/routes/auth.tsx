@@ -98,6 +98,8 @@ function AuthPage() {
     try {
       const { error } = await supabase.auth.verifyOtp({ email, token: code.trim(), type: "email" });
       if (error) throw new Error("Código inválido ou expirado. Confira o e-mail e tente novamente.");
+      const { data: u } = await supabase.auth.getUser();
+      if (u.user) await supabase.from("audit_logs").insert({ user_id: u.user.id, user_email: u.user.email ?? null, action: "Login" });
       qc.clear();
       navigate({ to: "/painel", replace: true });
     } catch (err) {
