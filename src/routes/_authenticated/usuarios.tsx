@@ -17,6 +17,8 @@ export const Route = createFileRoute("/_authenticated/usuarios")({
       { name: "description", content: "Cadastro de usuários e permissões do AtendLog" },
       { property: "og:title", content: "Usuários | AtendLog" },
       { property: "og:description", content: "Cadastro de usuários e permissões do AtendLog" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   beforeLoad: async ({ context }) => {

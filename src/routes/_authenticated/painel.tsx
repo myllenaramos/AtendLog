@@ -14,6 +14,8 @@ export const Route = createFileRoute("/_authenticated/painel")({
       { name: "description", content: "Calendário de janelas de atendimento logístico" },
       { property: "og:title", content: "Calendário | AtendLog" },
       { property: "og:description", content: "Calendário de janelas de atendimento logístico" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(myRoleQuery),
