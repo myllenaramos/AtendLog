@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/painel")({
   component: Painel,
 });
 
-const KEYS = ["data", "settings", "blocks", "vehicles"] as const;
+const KEYS = ["data", "settings", "blocks", "vehicles", "docks"] as const;
 
 async function loadState(role: string) {
   const { data: rows, error } = await supabase.from("app_state").select("key,value");
@@ -69,7 +69,7 @@ function Painel() {
         const changed = KEYS.filter((k) => JSON.stringify(st[k] ?? null) !== last.current[k]);
         if (!changed.length) return;
         const { error } = await supabase.from("app_state").upsert(
-          changed.map((k) => ({ key: k, value: (st[k] ?? null) as Json, updated_at: new Date().toISOString() })),
+          changed.map((k) => ({ key: k, value: (st[k] ?? []) as NonNullable<Json>, updated_at: new Date().toISOString() })),
         );
         if (error) toast.error("Erro ao salvar: " + error.message);
         else changed.forEach((k) => (last.current[k] = JSON.stringify(st[k] ?? null)));
