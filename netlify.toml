@@ -1,0 +1,6 @@
+[build]
+  command = "bun run build"
+  # On Netlify, Nitro's netlify preset writes static assets to dist/ and the
+  # SSR function to .netlify/functions-internal. (dist/client is only used by
+  # Lovable's own Cloudflare build, so it doesn't exist here.)
+  publish = "dist"
