@@ -18,17 +18,18 @@ export type Database = {
         Row: {
           key: string
           updated_at: string
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
-          value?: Json
+          value?: NonNullable<Json>
         }
         Update: {
           key?: string
           updated_at?: string
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -41,6 +42,7 @@ export type Database = {
           user_email: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string
@@ -66,6 +68,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -85,9 +88,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      busy_slots: { Args: never; Returns: Json }
+      busy_slots: { Args: Record<PropertyKey, never>; Returns: Json }
       create_booking: { Args: { b: Json }; Returns: Json }
-      has_any_admin: { Args: never; Returns: boolean }
+      has_any_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -95,7 +98,10 @@ export type Database = {
         }
         Returns: boolean
       }
-      my_role: { Args: never; Returns: Database["public"]["Enums"]["app_role"] }
+      my_role: {
+        Args: Record<PropertyKey, never>
+        Returns: Database["public"]["Enums"]["app_role"]
+      }
     }
     Enums: {
       app_role: "admin" | "viewer" | "transporter"
