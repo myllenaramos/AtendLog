@@ -1,0 +1,9 @@
+(function(root){
+  root.AtendLogRules={
+    sameName:(a,b)=>String(a).trim().toLocaleLowerCase('pt-BR')===String(b).trim().toLocaleLowerCase('pt-BR'),
+    compatible:(dock,op,vehicle)=>dock.active===true&&(dock.op===op||dock.op==='Ambos')&&(!vehicle||!dock.vehicles?.length||dock.vehicles.includes(vehicle)),
+    occupied:(bookings,dock,date,start,end,id)=>bookings.some(b=>b.id!==id&&b.status!=='Cancelado'&&b.date===date&&String(b.dock).trim().toLowerCase()===String(dock).trim().toLowerCase()&&start<b.end&&end>b.start),
+    canRead:(role,booking)=>role!=='transporter'||booking.mine===true,
+    color:(role,booking)=>role==='transporter'?(booking.mine?'#ea580c':'#64748b'):(booking.type==='Recebimento'?'#15803d':'#6d28d9')
+  };
+})(window);

@@ -36,6 +36,13 @@
       "when": 1796921421856,
       "tag": "0004_booking_type_and_sequential_doc",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796993040435,
+      "tag": "0005_booking_dock_validation_and_private_slots",
+      "breakpoints": true
     }
   ]
 }

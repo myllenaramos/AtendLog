@@ -1,9 +1,7 @@
 # Roadmap
-- [x] Retirar código do login e validar troca de senha por link (telas e testes; entrega real do e-mail não verificada)
-- [x] Transportador cria agendamento, sem editar/excluir
-- [x] Botão "Esqueci minha senha" + página de redefinição
-- [x] Admin pode excluir outro admin (inclusive o primeiro), mantendo ao menos um
-- [x] Trocar azul #008492 por vermelho #FF3700 + paleta sugerida
-- [x] Filtro de tipo: remover "Descarga"
-- [x] Caixinhas do calendário mostram a doca
-- [x] Template Excel igual ao exportar
+- [ ] Calendários mensais e painel diário, cores e visualização conjunta do administrador
+- [ ] Cadastro de docas e seleção por operação, atividade e ocupação
+- [ ] Configuração de expediente e bloqueios por operação
+- [ ] Detalhes próprios do transportador e privacidade no Lovable Cloud
+- [ ] Verificação em testes e no celular
+- [ ] Esclarecer o significado de validação por e-mail (aguarda resposta)
